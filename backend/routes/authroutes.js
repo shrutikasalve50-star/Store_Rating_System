@@ -1,56 +1,29 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+const router = require("express").Router();
 
-const AuthContext = createContext();
+const authController = require("../controllers/authcontroller");
+const authMiddleware = require("../middleware/authmiddleware");
 
-export const useAuth = () => useContext(AuthContext);
+// =========================
+// PUBLIC ROUTES
+// =========================
+router.post("/register", authController.register);
+router.post("/login", authController.login);
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+// Only keep these if they exist in authcontroller.js
+if (authController.forgotPassword) {
+  router.post("/forgot-password", authController.forgotPassword);
+}
 
-  // load from localStorage on refresh
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    const storedToken = localStorage.getItem("token");
+if (authController.resetPassword) {
+  router.post("/reset-password", authController.resetPassword);
+}
 
-    if (storedUser) setUser(JSON.parse(storedUser));
-    if (storedToken) setToken(storedToken);
-
-    setLoading(false);
-  }, []);
-
-  // LOGIN (ONLY SET STATE, DO NOT CALL API HERE)
-  const login = (userData, jwtToken) => {
-    setUser(userData);
-    setToken(jwtToken);
-
-    localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("token", jwtToken);
-  };
-
-  // LOGOUT
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        login,
-        logout,
-        loading,
-        isAuthenticated: !!user,
-        role: user?.role,
-      }}
-    >
-      {!loading && children}
-    </AuthContext.Provider>
+if (authController.changePassword) {
+  router.post(
+    "/change-password",
+    authMiddleware,
+    authController.changePassword
   );
-};
+}
+
+module.exports = router;
